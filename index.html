@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher ID Generator - 2030 Validity</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+
+        // Icon Component Wrapper for CDN use
+        const Icon = ({ name, className = "" }) => {
+            useEffect(() => {
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            }, [name]);
+            return <i data-lucide={name} className={className}></i>;
+        };
+
+        const App = () => {
+            const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+            const subjects = [
+                "Mathematics", "Physics", "Chemistry", "Biology", "Computer Science",
+                "English Literature", "History", "Geography", "Economics",
+                "Physical Education", "Fine Arts", "Music", "Modern Languages", "Social Studies"
+            ];
+
+            const getRandomBloodGroup = () => bloodGroups[Math.floor(Math.random() * bloodGroups.length)];
+            const getRandomSubject = () => subjects[Math.floor(Math.random() * subjects.length)];
+
+            const [formData, setFormData] = useState({
+                name: 'Dr. Sarah Mitchell',
+                schoolName: 'Westview High School',
+                subject: 'Mathematics',
+                employeeId: 'T-2026-8842',
+                bloodGroup: 'O+',
+                validity: '2030', // Set to 2030
+                joiningDate: new Date().toISOString().split('T')[0]
+            });
+
+            const [photo, setPhoto] = useState(null);
+            const [schoolLogo, setSchoolLogo] = useState(null);
+            const [accentColor, setAccentColor] = useState('#1e293b');
+            const [isExporting, setIsExporting] = useState(false);
+
+            const colors = [
+                { name: 'Navy', value: '#1e293b' },
+                { name: 'Royal Blue', value: '#2563eb' },
+                { name: 'Emerald', value: '#059669' },
+                { name: 'Crimson', value: '#991b1b' },
+                { name: 'Indigo', value: '#4f46e5' },
+                { name: 'Maroon', value: '#800000' }
+            ];
+
+            const handleInputChange = (e) => {
+                const { name, value } = e.target;
+                setFormData(prev => ({ ...prev, [name]: value }));
+            };
+
+            const regenerateIdentity = () => {
+                const randomId = Math.floor(1000 + Math.random() * 9000);
+                const year = new Date().getFullYear();
+                setFormData(prev => ({
+                    ...prev,
+                    employeeId: `T-${year}-${randomId}`,
+                    bloodGroup: getRandomBloodGroup(),
+                    subject: getRandomSubject()
+                }));
+            };
+
+            const handleImageUpload = (e, setter) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => setter(reader.result);
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const downloadPNG = async () => {
+                setIsExporting(true);
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                const scale = 3; 
+                canvas.width = 360 * scale;
+                canvas.height = 560 * scale;
+                
+                const drawImg = (src) => {
+                    return new Promise((resolve) => {
+                        if (!src) return resolve(null);
+                        const img = new Image();
+                        img.crossOrigin = "anonymous";
+                        img.onload = () => resolve(img);
+                        img.onerror = () => resolve(null);
+                        img.src = src;
+                    });
+                };
+
+                // Draw Card Base
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = accentColor;
+                ctx.fillRect(0, 0, canvas.width, 140 * scale);
+                ctx.fillRect(0, 0, 8 * scale, canvas.height);
+
+                // Header Curve
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(0, 140 * scale);
+                ctx.quadraticCurveTo(canvas.width / 2, 120 * scale, canvas.width, 140 * scale);
+                ctx.lineTo(canvas.width, 155 * scale);
+                ctx.lineTo(0, 155 * scale);
+                ctx.fill();
+
+                // School Name
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `900 ${18 * scale}px sans-serif`;
+                ctx.fillText(formData.schoolName.toUpperCase(), 40 * scale, 65 * scale);
+                
+                // Logo
+                if (schoolLogo) {
+                    const logoImg = await drawImg(schoolLogo);
+                    if (logoImg) {
+                        const lSize = 48 * scale;
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.roundRect(canvas.width - 75 * scale, 35 * scale, lSize, lSize, 12 * scale);
+                        ctx.fill();
+                        ctx.drawImage(logoImg, canvas.width - 71 * scale, 39 * scale, lSize - 8*scale, lSize - 8*scale);
+                    }
+                }
+
+                // Profile Photo
+                const photoImg = await drawImg(photo);
+                const photoSize = 130 * scale;
+                const px = (canvas.width / 2) - (photoSize / 2);
+                const py = 100 * scale;
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.roundRect(px - 6 * scale, py - 6 * scale, photoSize + 12 * scale, photoSize + 12 * scale, 32 * scale);
+                ctx.fill();
+                ctx.save();
+                ctx.beginPath();
+                ctx.roundRect(px, py, photoSize, photoSize, 26 * scale);
+                ctx.clip();
+                if (photoImg) ctx.drawImage(photoImg, px, py, photoSize, photoSize);
+                else {
+                    ctx.fillStyle = '#f1f5f9';
+                    ctx.fillRect(px, py, photoSize, photoSize);
+                }
+                ctx.restore();
+
+                // Name & Subject
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#0f172a';
+                ctx.font = `900 ${24 * scale}px sans-serif`;
+                ctx.fillText(formData.name.toUpperCase(), canvas.width / 2, 285 * scale);
+
+                ctx.fillStyle = accentColor + '15';
+                const badgeW = 140 * scale;
+                ctx.beginPath();
+                ctx.roundRect((canvas.width/2) - (badgeW/2), 300 * scale, badgeW, 28 * scale, 14 * scale);
+                ctx.fill();
+                ctx.fillStyle = accentColor;
+                ctx.font = `900 ${11 * scale}px sans-serif`;
+                ctx.fillText(formData.subject.toUpperCase(), canvas.width / 2, 318 * scale);
+
+                // Information Grid (Updated with Validity)
+                const gridY = 370 * scale;
+                const drawField = (label, value, x, y) => {
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = `bold ${8 * scale}px sans-serif`;
+                    ctx.fillText(label, x, y);
+                    ctx.fillStyle = '#1e293b';
+                    ctx.font = `900 ${11 * scale}px monospace`;
+                    ctx.fillText(value, x, y + 16 * scale);
+                };
+
+                drawField('EMPLOYEE ID', formData.employeeId, 90 * scale, gridY);
+                drawField('BLOOD GROUP', formData.bloodGroup, 270 * scale, gridY);
+                drawField('VALID UNTIL', formData.validity, 180 * scale, gridY + 45 * scale);
+
+                // Footer Barcode Simulation
+                ctx.fillStyle = '#000000';
+                for (let i = 0; i < 40; i++) {
+                    const h = (10 + Math.random() * 18) * scale;
+                    ctx.fillRect(50 * scale + (i * 6.5 * scale), 510 * scale - h, 2.5 * scale, h);
+                }
+
+                const dataUrl = canvas.toDataURL('image/png');
+                const link = document.createElement('a');
+                link.download = `TeacherID-${formData.name.replace(/\s+/g, '-')}.png`;
+                link.href = dataUrl;
+                link.click();
+                setIsExporting(false);
+            };
+
+            return (
+                <div className="min-h-screen p-4 md:p-10 flex flex-col items-center">
+                    <div className="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+                        
+                        <div className="space-y-6">
+                            <header className="mb-4">
+                                <h1 className="text-3xl font-black text-slate-800 flex items-center gap-3">
+                                    <Icon name="id-card" className="w-8 h-8 text-blue-600" />
+                                    Teacher ID Gen
+                                </h1>
+                                <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mt-1">Institutional Credential Manager</p>
+                            </header>
+
+                            <div className="bg-white p-8 rounded-[32px] shadow-xl border border-slate-200 space-y-6">
+                                <div className="space-y-4">
+                                    <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                                        <Icon name="settings" className="w-4 h-4"/> Configuration
+                                    </h3>
+                                    <div className="space-y-4">
+                                        <div className="space-y-1">
+                                            <label className="text-[10px] font-bold text-slate-400 uppercase">School Name</label>
+                                            <input name="schoolName" value={formData.schoolName} onChange={handleInputChange} className="w-full p-3 bg-slate-50 rounded-xl border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500 font-bold outline-none" />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="space-y-1">
+                                                <label className="text-[10px] font-bold text-slate-400 uppercase">Valid Until</label>
+                                                <input name="validity" value={formData.validity} onChange={handleInputChange} className="w-full p-3 bg-slate-50 rounded-xl border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500 font-bold outline-none" />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <label className="text-[10px] font-bold text-slate-400 uppercase">Theme</label>
+                                                <div className="flex gap-1.5 py-1">
+                                                    {colors.map(c => (
+                                                        <button key={c.value} onClick={() => setAccentColor(c.value)} className={`w-7 h-7 rounded-full border-2 transition-all ${accentColor === c.value ? 'border-slate-900 scale-110' : 'border-transparent hover:scale-105'}`} style={{ backgroundColor: c.value }} />
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-4 pt-4 border-t border-slate-100">
+                                    <div className="space-y-1">
+                                        <label className="text-[10px] font-bold text-slate-400 uppercase">Full Name</label>
+                                        <input name="name" value={formData.name} onChange={handleInputChange} className="w-full p-3 bg-slate-50 rounded-xl border-none ring-1 ring-slate-200 font-bold outline-none" />
+                                    </div>
+                                    <button onClick={regenerateIdentity} className="w-full flex items-center justify-center gap-2 bg-slate-900 text-white p-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-lg hover:bg-black transition-all">
+                                        <Icon name="refresh-ccw" className="w-4 h-4" /> Full Data Shuffle
+                                    </button>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <button onClick={() => document.getElementById('up-p').click()} className="p-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 font-bold text-[10px] uppercase flex flex-col items-center gap-2 hover:bg-slate-50 transition-all">
+                                        <Icon name="camera" /> Staff Portrait
+                                        <input id="up-p" type="file" hidden accept="image/*" onChange={e => handleImageUpload(e, setPhoto)} />
+                                    </button>
+                                    <button onClick={() => document.getElementById('up-l').click()} className="p-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 font-bold text-[10px] uppercase flex flex-col items-center gap-2 hover:bg-slate-50 transition-all">
+                                        <Icon name="image" /> School Logo
+                                        <input id="up-l" type="file" hidden accept="image/*" onChange={e => handleImageUpload(e, setSchoolLogo)} />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Preview Section */}
+                        <div className="flex flex-col items-center gap-8 lg:sticky lg:top-10">
+                            <div className="w-[360px] h-[560px] bg-white rounded-[40px] shadow-2xl overflow-hidden relative border border-white">
+                                {/* Header Bar */}
+                                <div className="h-40 w-full relative pt-8 px-8 flex justify-between items-start transition-colors duration-500" style={{ backgroundColor: accentColor }}>
+                                    <div className="flex-1 pr-14">
+                                        <h2 className="text-white text-base font-black uppercase tracking-widest leading-tight drop-shadow-md">{formData.schoolName}</h2>
+                                        <p className="text-white/60 text-[8px] uppercase font-bold tracking-[0.2em] mt-1.5 italic">Official Staff Badge</p>
+                                    </div>
+                                    <div className="absolute top-6 right-6">
+                                        <div className="w-12 h-12 bg-white rounded-xl shadow-lg border-2 border-white/20 p-1.5 flex items-center justify-center overflow-hidden">
+                                            {schoolLogo ? <img src={schoolLogo} className="w-full h-full object-contain" /> : <Icon name="school" className="w-full h-full text-slate-200" />}
+                                        </div>
+                                    </div>
+                                    <div className="absolute bottom-0 left-0 right-0 h-4 bg-white rounded-t-[32px]" />
+                                </div>
+
+                                {/* Identity Content */}
+                                <div className="px-8 pb-8 flex flex-col items-center flex-1 bg-white relative">
+                                    <div className="w-32 h-32 rounded-3xl border-[6px] border-white shadow-xl overflow-hidden bg-slate-100 -mt-12 mb-6 z-10 relative">
+                                        {photo ? <img src={photo} className="w-full h-full object-cover" /> : <Icon name="user" className="w-16 h-16 text-slate-300 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />}
+                                    </div>
+
+                                    <div className="text-center mb-6">
+                                        <h3 className="text-2xl font-black text-slate-900 tracking-tight uppercase leading-none mb-2">{formData.name}</h3>
+                                        <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-slate-50 border border-slate-100" style={{ color: accentColor }}>
+                                            <Icon name="book-open" className="w-3.5 h-3.5" /> {formData.subject}
+                                        </div>
+                                    </div>
+
+                                    {/* Updated Grid with Validity */}
+                                    <div className="w-full space-y-4 mb-auto">
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 text-center">
+                                                <p className="text-[9px] uppercase font-bold text-slate-400 mb-0.5">ID Number</p>
+                                                <p className="text-sm font-black text-slate-800 font-mono tracking-tighter">{formData.employeeId}</p>
+                                            </div>
+                                            <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 text-center">
+                                                <p className="text-[9px] uppercase font-bold text-slate-400 mb-0.5">Blood Group</p>
+                                                <p className="text-sm font-black text-slate-800 flex items-center justify-center gap-1.5"><Icon name="droplet" className="w-3 h-3 text-red-500" /> {formData.bloodGroup}</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 text-center flex items-center justify-center gap-8">
+                                            <div>
+                                                <p className="text-[9px] uppercase font-bold text-slate-400 mb-0.5 tracking-tighter">Valid Until</p>
+                                                <p className="text-xs font-black text-emerald-600 tracking-widest">{formData.validity}</p>
+                                            </div>
+                                            <div className="h-6 w-[1px] bg-slate-200" />
+                                            <div className="flex items-center gap-1.5">
+                                                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse shadow-sm" />
+                                                <span className="text-[8px] font-black text-emerald-700 uppercase">Verified</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="w-full mt-6 pt-6 border-t border-slate-50 flex justify-center items-center opacity-30 grayscale">
+                                        <div className="h-6 w-full bg-slate-900 flex items-end justify-center gap-[1px] px-2 rounded-sm overflow-hidden">
+                                            {[...Array(30)].map((_, i) => <div key={i} className="bg-white w-[2px]" style={{ height: `${20 + Math.random() * 80}%` }} />)}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div className="absolute left-0 top-0 bottom-0 w-2 transition-colors duration-500 z-20" style={{ backgroundColor: accentColor }} />
+                            </div>
+
+                            <button onClick={downloadPNG} disabled={isExporting} className="w-full bg-slate-900 text-white py-5 rounded-[28px] font-black text-sm uppercase tracking-[0.25em] flex items-center justify-center gap-3 transition-all shadow-2xl active:scale-95 hover:bg-black disabled:opacity-50">
+                                <Icon name="download" /> {isExporting ? 'Processing PNG...' : 'Download as PNG'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
